@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Hardened route configuration validation for malformed types and non-finite timeouts.
+- Validated `PANEL_META` measurements and finish reasons while preserving route answers.
+- Reported `--out` filesystem errors cleanly from the CLI.
+
 ## 0.1.0
 
 - Added validated JSON route configuration and environment expansion.
