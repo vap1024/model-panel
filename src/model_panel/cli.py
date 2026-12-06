@@ -42,7 +42,11 @@ def main(argv: list[str] | None = None) -> int:
         fingerprints = {route.name: route.fingerprint for route in config.routes if route.fingerprint}
         report = render_panel_report(results, Path(args.prompt_file).name, datetime.now(timezone.utc).isoformat(), args.opinion, fingerprints, args.verdict, tuple(x for x in args.stale.split(",") if x))
         if args.out:
-            Path(args.out).write_text(report, encoding="utf-8")
+            try:
+                Path(args.out).write_text(report, encoding="utf-8")
+            except OSError as exc:
+                print(f"error: {exc}", file=sys.stderr)
+                return 2
         else:
             print(report)
     return 0 if any(result.status == "ok" for result in results) else 1

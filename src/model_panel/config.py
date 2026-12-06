@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 from dataclasses import dataclass, field
@@ -30,15 +31,26 @@ def validate_config(config: PanelConfig) -> None:
     """Reject ambiguous or unusable route declarations with clear errors."""
     names: set[str] = set()
     for route in config.routes:
+        label = route.name if isinstance(route.name, str) else repr(route.name)
+        if not isinstance(route.name, str):
+            raise ValueError(f"route {label} name must be a string")
         if not route.name.strip():
             raise ValueError("route name must not be empty")
         if route.name in names:
             raise ValueError(f"duplicate route name: {route.name}")
         names.add(route.name)
+        if not isinstance(route.command, list) or not all(isinstance(item, str) for item in route.command):
+            raise ValueError(f"route {route.name} command must be a list of strings")
         if not route.command or not any(item.strip() for item in route.command):
             raise ValueError(f"route {route.name} command must not be empty")
-        if route.timeout_s <= 0:
+        if isinstance(route.timeout_s, bool) or not isinstance(route.timeout_s, (int, float)) or not math.isfinite(route.timeout_s) or route.timeout_s <= 0:
             raise ValueError(f"route {route.name} timeout_s must be positive")
+        for field_name in ("model", "fingerprint"):
+            value = getattr(route, field_name)
+            if value is not None and not isinstance(value, str):
+                raise ValueError(f"route {route.name} {field_name} must be a string or None")
+        if not isinstance(route.kind, str):
+            raise ValueError(f"route {route.name} kind must be a string")
 
 
 def load_config(path: str | Path) -> PanelConfig:
@@ -50,7 +62,10 @@ def load_config(path: str | Path) -> PanelConfig:
         config = PanelConfig([Route(**entry) for entry in raw["routes"]])
     except (TypeError, ValueError) as exc:
         raise ValueError(f"invalid route configuration: {exc}") from exc
-    validate_config(config)
+    try:
+        validate_config(config)
+    except (AttributeError, TypeError) as exc:
+        raise ValueError(f"invalid route configuration: {exc}") from exc
     return config
 
 

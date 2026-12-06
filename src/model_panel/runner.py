@@ -69,7 +69,16 @@ def run_route(route: Route, prompt: str, runner_fn: RunnerFn | None = None) -> R
                         pass
                 answer = "\n".join(parts).strip()
                 if answer:
-                    return RouteResult(route.name, "ok", redact(answer, collect_secrets()), elapsed, proc.returncode, attempts=attempt, tokens_in=meta.get("tokens_in"), tokens_out=meta.get("tokens_out"), finish_reason=meta.get("finish_reason"), measured_at=stamp)
+                    tokens_in = meta.get("tokens_in")
+                    tokens_out = meta.get("tokens_out")
+                    finish_reason = meta.get("finish_reason")
+                    if isinstance(tokens_in, bool) or not isinstance(tokens_in, int) or tokens_in < 0:
+                        tokens_in = None
+                    if isinstance(tokens_out, bool) or not isinstance(tokens_out, int) or tokens_out < 0:
+                        tokens_out = None
+                    if not isinstance(finish_reason, str):
+                        finish_reason = None
+                    return RouteResult(route.name, "ok", redact(answer, collect_secrets()), elapsed, proc.returncode, attempts=attempt, tokens_in=tokens_in, tokens_out=tokens_out, finish_reason=finish_reason, measured_at=stamp)
                 if attempt == 2:
                     return RouteResult(route.name, "empty", elapsed_s=elapsed, exit_code=proc.returncode, error="empty stdout after retry", attempts=2, measured_at=stamp)
         finally:
